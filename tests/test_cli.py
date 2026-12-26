@@ -125,3 +125,34 @@ class TestCLI(unittest.TestCase):
             _write_run(dest, {"first": b"own", "second": b"own"})
         self.assertEqual(list(dest.iterdir()), [dest/"second"])
         self.assertEqual((dest/"second").read_bytes(), b"another writer")
+
+    def test_broken_stdout(self):
+        import os
+
+        for command in ("validate", "run"):
+            with self.subTest(command=command):
+                reader, writer = os.pipe()
+                os.close(reader)
+                args = [sys.executable, "-E", SKILL/"scripts/backtest.py", command,
+                        "--config", SKILL/"assets/example.json", "--bars", SKILL/"assets/example.csv"]
+                if command == "run":
+                    args.extend(["--out", self.root/"out"])
+                with os.fdopen(writer, "wb") as pipe:
+                    result = subprocess.run(args, cwd=self.root, stdout=pipe, stderr=subprocess.PIPE)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(json.loads(result.stderr)["error"], "IO")
+                self.assertFalse((self.root/"out").exists())
+
+    def test_validate_preserves_fresh_installation(self):
+        import shutil
+
+        copy = shutil.copytree(SKILL, self.root/"copy", ignore=shutil.ignore_patterns("__pycache__"))
+        before = {p.relative_to(copy): p.read_bytes() for p in copy.rglob("*") if p.is_file()}
+        result = subprocess.run(
+            [sys.executable, "-E", copy/"scripts/backtest.py", "validate", "--config",
+             copy/"assets/example.json", "--bars", copy/"assets/example.csv"],
+            cwd=self.root, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        after = {p.relative_to(copy): p.read_bytes() for p in copy.rglob("*") if p.is_file()}
+        self.assertEqual(before.keys(), after.keys())
+        self.assertEqual(before, after)

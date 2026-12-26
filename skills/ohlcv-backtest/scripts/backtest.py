@@ -4,7 +4,11 @@ if sys.version_info < (3, 11):
     sys.stderr.write('{"detail":"Use Python 3.11 or newer.","error":"CONFIG"}\n')
     raise SystemExit(2)
 
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+
 import argparse
+import os
 from contextlib import suppress
 from pathlib import Path
 
@@ -32,6 +36,18 @@ def _arguments(argv):
     return parser.parse_args(argv)
 
 
+def _emit(data):
+    try:
+        sys.stdout.buffer.write(data)
+        sys.stdout.buffer.flush()
+    except OSError:
+        # Prevent a second failing flush during interpreter shutdown.
+        if __name__ == "__main__":
+            with open(os.devnull, "wb") as sink:
+                os.dup2(sink.fileno(), sys.stdout.fileno())
+        raise
+
+
 def _write_run(destination, reports):
     try:
         destination.mkdir(parents=True, exist_ok=False)
@@ -45,8 +61,7 @@ def _write_run(destination, reports):
             with path.open("xb") as stream:
                 created.append(path)
                 stream.write(data)
-        sys.stdout.buffer.write(reports["summary.json"])
-        sys.stdout.buffer.flush()
+        _emit(reports["summary.json"])
     except OSError:
         for path in created:
             with suppress(OSError):
@@ -67,8 +82,7 @@ def main(argv: list[str]) -> int:
             result = {"status": "valid", "symbol": cfg.symbol, "start": cfg.start.isoformat(),
                       "end": cfg.end.isoformat(), "warmup_rows": len(window.warmup),
                       "evaluation_rows": len(window.days), "warnings": sorted(window.warnings)}
-            sys.stdout.buffer.write(json_bytes(result))
-            sys.stdout.buffer.flush()
+            _emit(json_bytes(result))
         else:
             strategy = simulate(cfg, window, "strategy")
             benchmark = simulate(cfg, window, "benchmark")
