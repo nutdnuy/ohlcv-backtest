@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "source": "synthetic-fixture",
+  "data_kind": "example",
+  "symbol": "DEMO",
+  "venue": "XNAS",
+  "asset_type": "equity",
+  "currency": "USD",
+  "timezone": "America/New_York",
+  "interval": "1d",
+  "price_basis": "split_adjusted",
+  "start": "2026-01-08",
+  "end": "2026-01-12",
+  "initial_cash": "1000",
+  "qty_step": "1",
+  "fee_bps": "100",
+  "slippage_bps": "100",
+  "strategy": "sma_regime",
+  "fast": 2,
+  "slow": 3
+}
