@@ -48,6 +48,15 @@ class TestEngine(unittest.TestCase):
                    fee_bps="0", slippage_bps="0")
         self.assertEqual(simulate(c, window(c), "benchmark").open_qty, D(1))
 
+    def test_large_balance_buys_every_affordable_step(self):
+        cash = 10**35 + 80
+        c = config(initial_cash=str(cash), fee_bps="0", slippage_bps="0")
+        w = window(c)
+        first = replace(w.days[0], open=D(1), low=D(1), close=D(1))
+        ledger = simulate(c, replace(w, days=(first,)), "benchmark")
+        self.assertEqual(ledger.open_qty, D(cash))
+        self.assertEqual(ledger.equity, (D("1.000000000000000000000000000000001E+35"),))
+
     def test_reentry(self):
         c = config()
         w = window(c)

@@ -29,21 +29,22 @@ class Ledger:
 def _buy(cash: Decimal, step: Decimal, price: Decimal, rate: Decimal,
          day: date) -> tuple[Decimal, Decimal, Decimal]:
     # Floor the exact ratio so a rounded quotient cannot cross a step boundary.
-    step_cost = Fraction(step) * Fraction(price) * (1 + Fraction(rate))
-    steps = Fraction(cash) // step_cost
-    while steps:
-        # Keep the quantity an exact multiple even for large step counts.
-        with localcontext() as sizing:
-            sizing.prec = len(Decimal(steps).as_tuple().digits) + len(step.as_tuple().digits)
-            qty = steps * step
-        gross = qty * price
-        fee = gross * rate
-        remaining = cash - (gross + fee)
-        if remaining >= 0:
-            return qty, fee, remaining
-        # Rounded execution costs can exceed the exact budget at the boundary.
-        steps -= -(Fraction(remaining) // step_cost)
-    raise InputError("INSUFFICIENT_CASH", f"{day}: cannot buy one quantity step")
+    step_gross = Fraction(step) * Fraction(price)
+    step_fee = step_gross * Fraction(rate)
+    steps, remaining = divmod(Fraction(cash), step_gross + step_fee)
+    if not steps:
+        raise InputError("INSUFFICIENT_CASH", f"{day}: cannot buy one quantity step")
+
+    # Keep the quantity an exact multiple even for large step counts.
+    with localcontext() as sizing:
+        sizing.prec = len(Decimal(steps).as_tuple().digits) + len(step.as_tuple().digits)
+        qty = steps * step
+
+    # Round only after computing the exact debit and cash remainder.
+    fee = steps * step_fee
+    paid = Decimal(fee.numerator) / fee.denominator
+    balance = Decimal(remaining.numerator) / remaining.denominator
+    return qty, paid, balance
 
 
 def simulate(cfg: Config, w: Window, portfolio: Literal["strategy", "benchmark"]) -> Ledger:
