@@ -16,6 +16,8 @@ class TestSkill(unittest.TestCase):
             s = shutil.copytree(SKILL, root / ".agents/skills/ohlcv-backtest")
             doc = (s / "SKILL.md").read_text(encoding="utf-8")
             self.assertTrue(doc.startswith("---\nname: ohlcv-backtest\ndescription: "))
+            self.assertIn("license: MIT", doc.split("---", 2)[1].splitlines())
+            self.assertEqual((s / "LICENSE").read_bytes(), (SKILL.parents[1] / "LICENSE").read_bytes())
             self.assertIn("references/input.md", doc)
             self.assertTrue((s / "references/input.md").is_file())
             cmd = [sys.executable, "-E", s / "scripts/backtest.py", "run",

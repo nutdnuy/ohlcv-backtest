@@ -1,6 +1,7 @@
 ---
 name: ohlcv-backtest
 description: Backtest a daily long-only SMA strategy against buy and hold using a local OHLCV CSV. Use for historical simulations or ทดสอบกลยุทธ์ย้อนหลัง with equities, ETFs, or spot crypto.
+license: MIT
 compatibility: Python 3.11+ on macOS or Linux with IANA time zone data. Runs offline.
 ---
 

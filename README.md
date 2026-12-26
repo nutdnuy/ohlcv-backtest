@@ -75,3 +75,7 @@ PYTHONPATH=skills/ohlcv-backtest/scripts python3 -m unittest discover -s tests -
 ```
 
 [GitHub Actions](https://github.com/nutdnuy/ohlcv-backtest/actions/workflows/test.yml) รันชุดทดสอบบน Python 3.11 และ 3.14 ทุกครั้งที่ push หรือเปิด pull request
+
+## สัญญาอนุญาต
+
+[MIT License](LICENSE) · Copyright © 2026 nutdnuy
