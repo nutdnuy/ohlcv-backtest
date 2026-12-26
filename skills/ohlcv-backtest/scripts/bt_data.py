@@ -58,7 +58,10 @@ def read_bars(raw: bytes, cfg: Config) -> Window:
     try:
         text = raw.decode("utf-8-sig")
     except UnicodeDecodeError as error:
-        raise InputError("SCHEMA", "Expected UTF-8 CSV") from error
+        # utf-8-sig strips the BOM before reporting the byte offset.
+        prefix = error.object[:error.start]
+        line = prefix.replace(b"\r\n", b"\n").replace(b"\r", b"\n").count(b"\n") + 1
+        raise InputError("SCHEMA", f"row {line}: expected UTF-8 CSV") from error
 
     reader = csv.reader(StringIO(text, newline=""), strict=True)
     bars = []

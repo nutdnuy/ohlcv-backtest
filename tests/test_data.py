@@ -79,3 +79,13 @@ class TestData(unittest.TestCase):
             with self.subTest(cfg=cfg), self.assertRaises(InputError) as err:
                 window(cfg)
             self.assertEqual(err.exception.code, "RANGE")
+
+    def test_invalid_utf8_reports_physical_line(self):
+        for newline in (b"\n", b"\r\n", b"\r"):
+            for bom in (b"", b"\xef\xbb\xbf"):
+                raw = bom + BARS.replace(b"\n", newline)
+                raw = raw.replace(b"01-07,12", b"01-07,\xff")
+                with self.subTest(newline=newline, bom=bom), self.assertRaises(InputError) as err:
+                    read_bars(raw, config())
+                self.assertEqual(err.exception.code, "SCHEMA")
+                self.assertIn("row 4", err.exception.detail)
