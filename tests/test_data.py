@@ -22,6 +22,14 @@ class TestData(unittest.TestCase):
         self.assertEqual(read_bars(daily, replace(coin, end=date(2026, 1, 10))).warnings,
                          ("SYMBOL_DECLARED_ONLY",))
 
+    def test_crypto_gap_in_warmup(self):
+        coin = config(asset_type="crypto_spot", price_basis="raw", end="2026-01-09")
+        bars = BARS.replace(b"01-05", b"01-04")
+        with self.assertRaises(InputError) as err:
+            read_bars(bars, coin)
+        self.assertEqual(err.exception.code, "GAP")
+        self.assertIn("row 3", err.exception.detail)
+
     def test_bad_bars(self):
         mixed = b"\n".join(row + suffix for row, suffix in zip(
             BARS.splitlines(), [b",symbol", b",OTHER"] + [b",DEMO"] * 5))
